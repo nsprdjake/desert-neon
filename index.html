@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Desert Neon - Sign Designer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Pacifico&family=Monoton&family=Sacramento&family=Bungee+Shade&family=Orbitron:wght@400;700&family=Satisfy&family=Press+Start+2P&family=Righteous&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    background: #0a0a12;
+    color: #e0e0e0;
+    font-family: 'Righteous', sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* Starfield canvas */
+  #starfield {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* Desert silhouette */
+  .desert-silhouette {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: 180px;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .desert-silhouette svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Main layout */
+  .app {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  h1 {
+    font-family: 'Monoton', cursive;
+    font-size: clamp(1.5rem, 5vw, 2.5rem);
+    color: #ff6ec7;
+    text-shadow: 0 0 10px #ff6ec7, 0 0 30px #ff6ec7, 0 0 60px #ff6ec766;
+    margin-bottom: 8px;
+    text-align: center;
+    letter-spacing: 4px;
+  }
+
+  .subtitle {
+    font-size: 0.8rem;
+    color: #888;
+    margin-bottom: 24px;
+    text-align: center;
+  }
+
+  /* Sign display area */
+  .sign-container {
+    position: relative;
+    width: 100%;
+    max-width: 900px;
+    min-height: 280px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 30px;
+    padding: 40px 20px;
+  }
+
+  /* Wall texture behind the sign */
+  .wall {
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    z-index: 0;
+  }
+
+  .wall-brick {
+    background:
+      linear-gradient(135deg, #1a1a2e 25%, transparent 25%) -10px 0,
+      linear-gradient(225deg, #1a1a2e 25%, transparent 25%) -10px 0,
+      linear-gradient(315deg, #1a1a2e 25%, transparent 25%),
+      linear-gradient(45deg, #1a1a2e 25%, transparent 25%);
+    background-size: 40px 40px;
+    background-color: #12121f;
+    box-shadow: inset 0 0 60px rgba(0,0,0,0.5);
+  }
+
+  .wall-concrete {
+    background: #1a1a28;
+    background-image:
+      url("data:image/svg+xml,%3Csvg width='6' height='6' viewBox='0 0 6 6' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.03' fill-rule='evenodd'%3E%3Cpath d='M5 0h1L0 6V5zM6 5v1H5z'/%3E%3C/g%3E%3C/svg%3E");
+    box-shadow: inset 0 0 80px rgba(0,0,0,0.4);
+  }
+
+  .wall-wood {
+    background: #1c1410;
+    background-image: repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 30px,
+      rgba(255,255,255,0.02) 30px,
+      rgba(255,255,255,0.02) 31px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 8px,
+      rgba(255,255,255,0.015) 8px,
+      rgba(255,255,255,0.015) 9px
+    );
+    box-shadow: inset 0 0 60px rgba(0,0,0,0.5);
+  }
+
+  .wall-none {
+    background: transparent;
+  }
+
+  /* Mounting screws */
+  .screw {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    background: radial-gradient(circle at 3px 3px, #555, #222);
+    border-radius: 50%;
+    z-index: 5;
+    box-shadow: 0 0 3px rgba(0,0,0,0.6);
+  }
+  .screw::after {
+    content: '';
+    position: absolute;
+    top: 3px; left: 1px;
+    width: 6px; height: 1.5px;
+    background: #333;
+    border-radius: 1px;
+  }
+  .screw-tl { top: 20px; left: 20px; }
+  .screw-tr { top: 20px; right: 20px; }
+  .screw-bl { bottom: 20px; left: 20px; }
+  .screw-br { bottom: 20px; right: 20px; }
+
+  /* The neon text */
+  .neon-text {
+    position: relative;
+    z-index: 3;
+    text-align: center;
+    font-size: clamp(2rem, 8vw, 5rem);
+    line-height: 1.3;
+    word-break: break-word;
+    transition: text-shadow 0.3s, color 0.3s;
+    padding: 10px 20px;
+  }
+
+  /* Neon color presets */
+  .neon-pink {
+    font-family: 'Pacifico', cursive;
+    color: #ff6ec7;
+    text-shadow:
+      0 0 7px #ff6ec7,
+      0 0 10px #ff6ec7,
+      0 0 21px #ff6ec7,
+      0 0 42px #ff1493,
+      0 0 82px #ff1493,
+      0 0 92px #ff1493;
+  }
+
+  .neon-blue {
+    font-family: 'Pacifico', cursive;
+    color: #00f3ff;
+    text-shadow:
+      0 0 7px #00f3ff,
+      0 0 10px #00f3ff,
+      0 0 21px #00f3ff,
+      0 0 42px #00b4d8,
+      0 0 82px #00b4d8,
+      0 0 92px #00b4d8;
+  }
+
+  .neon-green {
+    font-family: 'Pacifico', cursive;
+    color: #39ff14;
+    text-shadow:
+      0 0 7px #39ff14,
+      0 0 10px #39ff14,
+      0 0 21px #39ff14,
+      0 0 42px #00c853,
+      0 0 82px #00c853,
+      0 0 92px #00c853;
+  }
+
+  .neon-orange {
+    font-family: 'Pacifico', cursive;
+    color: #ff6d00;
+    text-shadow:
+      0 0 7px #ff6d00,
+      0 0 10px #ff6d00,
+      0 0 21px #ff6d00,
+      0 0 42px #e65100,
+      0 0 82px #e65100,
+      0 0 92px #e65100;
+  }
+
+  .neon-red {
+    font-family: 'Pacifico', cursive;
+    color: #ff1744;
+    text-shadow:
+      0 0 7px #ff1744,
+      0 0 10px #ff1744,
+      0 0 21px #ff1744,
+      0 0 42px #d50000,
+      0 0 82px #d50000,
+      0 0 92px #d50000;
+  }
+
+  .neon-yellow {
+    font-family: 'Pacifico', cursive;
+    color: #ffea00;
+    text-shadow:
+      0 0 7px #ffea00,
+      0 0 10px #ffea00,
+      0 0 21px #ffea00,
+      0 0 42px #ffd600,
+      0 0 82px #ffd600,
+      0 0 92px #ffd600;
+  }
+
+  .neon-purple {
+    font-family: 'Pacifico', cursive;
+    color: #d500f9;
+    text-shadow:
+      0 0 7px #d500f9,
+      0 0 10px #d500f9,
+      0 0 21px #d500f9,
+      0 0 42px #aa00ff,
+      0 0 82px #aa00ff,
+      0 0 92px #aa00ff;
+  }
+
+  .neon-white {
+    font-family: 'Pacifico', cursive;
+    color: #ffffff;
+    text-shadow:
+      0 0 7px #ffffff,
+      0 0 10px #ffffff,
+      0 0 21px #ffffff,
+      0 0 42px #e0e0e0,
+      0 0 82px #e0e0e0,
+      0 0 92px #e0e0e0;
+  }
+
+  /* Flicker animation */
+  @keyframes flicker {
+    0%, 19.999%, 22%, 62.999%, 64%, 64.999%, 70%, 100% {
+      opacity: 1;
+    }
+    20%, 21.999%, 63%, 63.999%, 65%, 69.999% {
+      opacity: 0.4;
+    }
+  }
+
+  @keyframes subtle-flicker {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.95; }
+    75% { opacity: 0.98; }
+  }
+
+  @keyframes pulse-glow {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(1.15); }
+  }
+
+  .anim-flicker { animation: flicker 3s infinite; }
+  .anim-subtle { animation: subtle-flicker 2s infinite; }
+  .anim-pulse { animation: pulse-glow 2s ease-in-out infinite; }
+  .anim-none { animation: none; }
+
+  /* Controls panel */
+  .controls {
+    width: 100%;
+    max-width: 900px;
+    background: rgba(15, 15, 25, 0.85);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 30px;
+  }
+
+  .control-group {
+    margin-bottom: 18px;
+  }
+
+  .control-group:last-child {
+    margin-bottom: 0;
+  }
+
+  .control-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: #888;
+    margin-bottom: 8px;
+    display: block;
+  }
+
+  .text-input {
+    width: 100%;
+    padding: 14px 18px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    color: #fff;
+    font-size: 1.1rem;
+    font-family: 'Righteous', sans-serif;
+    outline: none;
+    transition: border-color 0.3s;
+  }
+
+  .text-input:focus {
+    border-color: rgba(255, 110, 199, 0.5);
+  }
+
+  .text-input::placeholder {
+    color: #555;
+  }
+
+  /* Color picker strip */
+  .color-strip {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .color-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    position: relative;
+  }
+
+  .color-btn:hover {
+    transform: scale(1.15);
+  }
+
+  .color-btn.active {
+    border-color: #fff;
+    box-shadow: 0 0 12px currentColor;
+    transform: scale(1.15);
+  }
+
+  .color-btn[data-color="pink"] { background: #ff6ec7; box-shadow: 0 0 8px #ff6ec755; }
+  .color-btn[data-color="blue"] { background: #00f3ff; box-shadow: 0 0 8px #00f3ff55; }
+  .color-btn[data-color="green"] { background: #39ff14; box-shadow: 0 0 8px #39ff1455; }
+  .color-btn[data-color="orange"] { background: #ff6d00; box-shadow: 0 0 8px #ff6d0055; }
+  .color-btn[data-color="red"] { background: #ff1744; box-shadow: 0 0 8px #ff174455; }
+  .color-btn[data-color="yellow"] { background: #ffea00; box-shadow: 0 0 8px #ffea0055; }
+  .color-btn[data-color="purple"] { background: #d500f9; box-shadow: 0 0 8px #d500f955; }
+  .color-btn[data-color="white"] { background: #ffffff; box-shadow: 0 0 8px #ffffff55; }
+
+  /* Option pills */
+  .pill-strip {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .pill {
+    padding: 8px 16px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px;
+    color: #aaa;
+    font-size: 0.8rem;
+    font-family: 'Righteous', sans-serif;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .pill:hover {
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+  }
+
+  .pill.active {
+    background: rgba(255, 110, 199, 0.15);
+    border-color: rgba(255, 110, 199, 0.4);
+    color: #ff6ec7;
+  }
+
+  /* Font preview in pills */
+  .pill[data-font="Pacifico"] { font-family: 'Pacifico', cursive; }
+  .pill[data-font="Monoton"] { font-family: 'Monoton', cursive; }
+  .pill[data-font="Sacramento"] { font-family: 'Sacramento', cursive; }
+  .pill[data-font="Bungee Shade"] { font-family: 'Bungee Shade', cursive; }
+  .pill[data-font="Orbitron"] { font-family: 'Orbitron', sans-serif; }
+  .pill[data-font="Satisfy"] { font-family: 'Satisfy', cursive; }
+  .pill[data-font="Press Start 2P"] { font-family: 'Press Start 2P', monospace; font-size: 0.65rem; }
+  .pill[data-font="Righteous"] { font-family: 'Righteous', sans-serif; }
+
+  /* Actions */
+  .actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 6px;
+  }
+
+  .action-btn {
+    padding: 12px 28px;
+    border: 1px solid rgba(255, 110, 199, 0.3);
+    background: rgba(255, 110, 199, 0.08);
+    color: #ff6ec7;
+    border-radius: 10px;
+    font-family: 'Righteous', sans-serif;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+  }
+
+  .action-btn:hover {
+    background: rgba(255, 110, 199, 0.2);
+    border-color: rgba(255, 110, 199, 0.5);
+    box-shadow: 0 0 20px rgba(255, 110, 199, 0.15);
+  }
+
+  .action-btn.secondary {
+    border-color: rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.03);
+    color: #999;
+  }
+
+  .action-btn.secondary:hover {
+    color: #ddd;
+    background: rgba(255,255,255,0.08);
+  }
+
+  /* Size slider */
+  .size-slider {
+    width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px;
+    outline: none;
+  }
+
+  .size-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    background: #ff6ec7;
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 0 8px #ff6ec755;
+  }
+
+  .size-slider::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    background: #ff6ec7;
+    border-radius: 50%;
+    cursor: pointer;
+    border: none;
+    box-shadow: 0 0 8px #ff6ec755;
+  }
+
+  /* Row layout for smaller controls */
+  .control-row {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .control-row .control-group {
+    flex: 1;
+    min-width: 200px;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: rgba(20, 20, 35, 0.95);
+    border: 1px solid rgba(255, 110, 199, 0.3);
+    color: #ff6ec7;
+    padding: 12px 28px;
+    border-radius: 10px;
+    font-family: 'Righteous', sans-serif;
+    font-size: 0.85rem;
+    z-index: 100;
+    transition: transform 0.4s ease;
+    pointer-events: none;
+  }
+
+  .toast.show {
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Power switch */
+  .power-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .power-switch {
+    position: relative;
+    width: 48px;
+    height: 26px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 13px;
+    cursor: pointer;
+    transition: background 0.3s;
+  }
+
+  .power-switch.on {
+    background: rgba(255, 110, 199, 0.4);
+  }
+
+  .power-switch .knob {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    background: #555;
+    border-radius: 50%;
+    transition: all 0.3s;
+  }
+
+  .power-switch.on .knob {
+    left: 25px;
+    background: #ff6ec7;
+    box-shadow: 0 0 8px #ff6ec7;
+  }
+
+  .power-label {
+    font-size: 0.8rem;
+    color: #888;
+  }
+
+  .sign-off .neon-text {
+    color: #333 !important;
+    text-shadow: none !important;
+    animation: none !important;
+  }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    padding: 30px 0 100px;
+    color: #444;
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+  }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .controls { padding: 16px; }
+    .sign-container { min-height: 200px; padding: 30px 12px; }
+    .color-btn { width: 30px; height: 30px; }
+    .pill { padding: 6px 12px; font-size: 0.7rem; }
+    .action-btn { padding: 10px 20px; font-size: 0.8rem; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="starfield"></canvas>
+
+<div class="desert-silhouette">
+  <svg viewBox="0 0 1440 180" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0,180 L0,140 Q60,130 120,135 Q200,120 280,128 L320,125 Q340,80 360,75 Q370,72 380,75 Q400,80 420,125 L500,130 Q560,125 620,128 Q680,118 720,122 L780,120 Q800,60 820,50 Q830,45 840,50 Q860,60 880,120 L960,124 Q1020,120 1080,126 Q1100,90 1120,82 Q1130,78 1140,82 Q1160,92 1180,126 L1260,128 Q1320,124 1380,130 L1440,128 L1440,180 Z" fill="#0d0d18"/>
+    <path d="M0,180 L0,155 Q100,148 200,152 Q300,145 400,150 Q500,142 600,148 Q700,140 800,146 Q900,138 1000,144 Q1100,136 1200,142 Q1300,138 1440,145 L1440,180 Z" fill="#09090f"/>
+    <!-- Palm trees -->
+    <g fill="#0d0d18">
+      <rect x="150" y="95" width="4" height="60" rx="1"/>
+      <ellipse cx="152" cy="92" rx="22" ry="8" transform="rotate(-25 152 92)"/>
+      <ellipse cx="152" cy="92" rx="20" ry="7" transform="rotate(20 152 92)"/>
+      <ellipse cx="152" cy="90" rx="18" ry="6" transform="rotate(-50 152 90)"/>
+      <ellipse cx="152" cy="90" rx="16" ry="6" transform="rotate(50 152 90)"/>
+      <ellipse cx="152" cy="92" rx="14" ry="5" transform="rotate(80 152 92)"/>
+    </g>
+    <g fill="#09090f">
+      <rect x="1250" y="100" width="4" height="50" rx="1"/>
+      <ellipse cx="1252" cy="97" rx="20" ry="7" transform="rotate(-30 1252 97)"/>
+      <ellipse cx="1252" cy="97" rx="18" ry="6" transform="rotate(25 1252 97)"/>
+      <ellipse cx="1252" cy="95" rx="16" ry="5" transform="rotate(-55 1252 95)"/>
+      <ellipse cx="1252" cy="95" rx="14" ry="5" transform="rotate(55 1252 95)"/>
+    </g>
+  </svg>
+</div>
+
+<div class="app">
+  <h1>Desert Neon</h1>
+  <p class="subtitle">Design your own glowing sign</p>
+
+  <div class="sign-container" id="signContainer">
+    <div class="wall wall-brick" id="wall"></div>
+    <div class="screw screw-tl"></div>
+    <div class="screw screw-tr"></div>
+    <div class="screw screw-bl"></div>
+    <div class="screw screw-br"></div>
+    <div class="neon-text neon-pink anim-subtle" id="neonText">Open Late</div>
+  </div>
+
+  <div class="controls">
+    <div class="control-group">
+      <label class="control-label">Your Text</label>
+      <input type="text" class="text-input" id="textInput" placeholder="Type your sign text..." maxlength="60" value="Open Late">
+    </div>
+
+    <div class="control-group">
+      <label class="control-label">Tube Color</label>
+      <div class="color-strip" id="colorStrip">
+        <button class="color-btn active" data-color="pink" title="Hot Pink"></button>
+        <button class="color-btn" data-color="blue" title="Electric Blue"></button>
+        <button class="color-btn" data-color="green" title="Neon Green"></button>
+        <button class="color-btn" data-color="orange" title="Sunset Orange"></button>
+        <button class="color-btn" data-color="red" title="Cherry Red"></button>
+        <button class="color-btn" data-color="yellow" title="Lemon"></button>
+        <button class="color-btn" data-color="purple" title="Ultraviolet"></button>
+        <button class="color-btn" data-color="white" title="Cool White"></button>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <label class="control-label">Font Style</label>
+      <div class="pill-strip" id="fontStrip">
+        <button class="pill active" data-font="Pacifico">Script</button>
+        <button class="pill" data-font="Monoton">Outline</button>
+        <button class="pill" data-font="Sacramento">Elegant</button>
+        <button class="pill" data-font="Bungee Shade">Retro</button>
+        <button class="pill" data-font="Orbitron">Future</button>
+        <button class="pill" data-font="Satisfy">Casual</button>
+        <button class="pill" data-font="Press Start 2P">Pixel</button>
+        <button class="pill" data-font="Righteous">Clean</button>
+      </div>
+    </div>
+
+    <div class="control-row">
+      <div class="control-group">
+        <label class="control-label">Animation</label>
+        <div class="pill-strip" id="animStrip">
+          <button class="pill active" data-anim="subtle">Subtle</button>
+          <button class="pill" data-anim="flicker">Flicker</button>
+          <button class="pill" data-anim="pulse">Pulse</button>
+          <button class="pill" data-anim="none">Steady</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label class="control-label">Wall</label>
+        <div class="pill-strip" id="wallStrip">
+          <button class="pill active" data-wall="brick">Brick</button>
+          <button class="pill" data-wall="concrete">Concrete</button>
+          <button class="pill" data-wall="wood">Wood</button>
+          <button class="pill" data-wall="none">None</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="control-row">
+      <div class="control-group">
+        <label class="control-label">Size</label>
+        <input type="range" class="size-slider" id="sizeSlider" min="1" max="8" step="0.5" value="5">
+      </div>
+
+      <div class="control-group">
+        <label class="control-label">Power</label>
+        <div class="power-wrap">
+          <div class="power-switch on" id="powerSwitch">
+            <div class="knob"></div>
+          </div>
+          <span class="power-label" id="powerLabel">ON</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <div class="actions">
+        <button class="action-btn" id="downloadBtn">Save as Image</button>
+        <button class="action-btn secondary" id="randomBtn">Random Sign</button>
+        <button class="action-btn secondary" id="shareBtn">Copy Link</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">DESERT NEON &mdash; BUILT WITH LATE-NIGHT VIBES</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- html2canvas for screenshot -->
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+<script>
+// === Starfield ===
+(function() {
+  const canvas = document.getElementById('starfield');
+  const ctx = canvas.getContext('2d');
+  let stars = [];
+  const STAR_COUNT = 200;
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    initStars();
+  }
+
+  function initStars() {
+    stars = [];
+    for (let i = 0; i < STAR_COUNT; i++) {
+      stars.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height * 0.7,
+        r: Math.random() * 1.5 + 0.3,
+        alpha: Math.random() * 0.8 + 0.2,
+        twinkle: Math.random() * 0.02 + 0.005,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  let frame = 0;
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    frame++;
+    stars.forEach(s => {
+      const a = s.alpha + Math.sin(frame * s.twinkle + s.phase) * 0.3;
+      ctx.fillStyle = `rgba(255, 255, 255, ${Math.max(0, Math.min(1, a))})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+  draw();
+})();
+
+// === App Logic ===
+const neonText = document.getElementById('neonText');
+const textInput = document.getElementById('textInput');
+const colorStrip = document.getElementById('colorStrip');
+const fontStrip = document.getElementById('fontStrip');
+const animStrip = document.getElementById('animStrip');
+const wallStrip = document.getElementById('wallStrip');
+const sizeSlider = document.getElementById('sizeSlider');
+const powerSwitch = document.getElementById('powerSwitch');
+const powerLabel = document.getElementById('powerLabel');
+const wall = document.getElementById('wall');
+const signContainer = document.getElementById('signContainer');
+const toast = document.getElementById('toast');
+
+let currentColor = 'pink';
+let currentFont = 'Pacifico';
+let currentAnim = 'subtle';
+let currentWall = 'brick';
+let isOn = true;
+
+// Text input
+textInput.addEventListener('input', () => {
+  neonText.textContent = textInput.value || 'Type Something';
+  updateHash();
+});
+
+// Color buttons
+colorStrip.addEventListener('click', (e) => {
+  const btn = e.target.closest('.color-btn');
+  if (!btn) return;
+  colorStrip.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentColor = btn.dataset.color;
+  applyNeon();
+  updateHash();
+});
+
+// Font pills
+fontStrip.addEventListener('click', (e) => {
+  const pill = e.target.closest('.pill');
+  if (!pill) return;
+  fontStrip.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  pill.classList.add('active');
+  currentFont = pill.dataset.font;
+  applyNeon();
+  updateHash();
+});
+
+// Animation pills
+animStrip.addEventListener('click', (e) => {
+  const pill = e.target.closest('.pill');
+  if (!pill) return;
+  animStrip.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  pill.classList.add('active');
+  currentAnim = pill.dataset.anim;
+  applyNeon();
+  updateHash();
+});
+
+// Wall pills
+wallStrip.addEventListener('click', (e) => {
+  const pill = e.target.closest('.pill');
+  if (!pill) return;
+  wallStrip.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  pill.classList.add('active');
+  currentWall = pill.dataset.wall;
+  wall.className = 'wall wall-' + currentWall;
+  updateHash();
+});
+
+// Size slider
+sizeSlider.addEventListener('input', () => {
+  neonText.style.fontSize = `clamp(1rem, ${sizeSlider.value}vw, ${sizeSlider.value * 0.9}rem)`;
+  updateHash();
+});
+
+// Power switch
+powerSwitch.addEventListener('click', () => {
+  isOn = !isOn;
+  powerSwitch.classList.toggle('on', isOn);
+  powerLabel.textContent = isOn ? 'ON' : 'OFF';
+  signContainer.classList.toggle('sign-off', !isOn);
+});
+
+function applyNeon() {
+  // Remove old classes
+  neonText.className = 'neon-text';
+  // Apply color
+  neonText.classList.add('neon-' + currentColor);
+  // Apply animation
+  neonText.classList.add('anim-' + currentAnim);
+  // Apply font
+  neonText.style.fontFamily = `'${currentFont}', cursive`;
+}
+
+// === Random sign ===
+const funTexts = [
+  'Open Late', 'Desert Vibes', 'Palm Springs', 'Cocktails', 'Good Times',
+  'No Vacancy', 'Live Music', 'Happy Hour', 'Cactus Club', 'Motel',
+  'All Night', 'Cold Beer', 'Dance Floor', 'Slots & Fun', 'Dream Big',
+  'Neon Nights', 'Hot Dogs', 'Paradise', 'The Lounge', 'Lucky 7',
+  'Pool Open', 'Ice Cream', 'Tiki Bar', 'Sunset Blvd', 'After Dark',
+  'Road Trip', 'Vacancy', 'Bar & Grill', 'Tacos', 'Donuts',
+  'Inspired', 'Hello World', 'Bailey\'s Place', 'Just Vibes', 'Retro'
+];
+
+const colors = ['pink', 'blue', 'green', 'orange', 'red', 'yellow', 'purple', 'white'];
+const fonts = ['Pacifico', 'Monoton', 'Sacramento', 'Bungee Shade', 'Orbitron', 'Satisfy', 'Press Start 2P', 'Righteous'];
+const anims = ['subtle', 'flicker', 'pulse', 'none'];
+const walls = ['brick', 'concrete', 'wood', 'none'];
+
+document.getElementById('randomBtn').addEventListener('click', () => {
+  const text = funTexts[Math.floor(Math.random() * funTexts.length)];
+  const color = colors[Math.floor(Math.random() * colors.length)];
+  const font = fonts[Math.floor(Math.random() * fonts.length)];
+  const anim = anims[Math.floor(Math.random() * anims.length)];
+  const w = walls[Math.floor(Math.random() * walls.length)];
+
+  textInput.value = text;
+  neonText.textContent = text;
+  currentColor = color;
+  currentFont = font;
+  currentAnim = anim;
+  currentWall = w;
+
+  // Update UI
+  colorStrip.querySelectorAll('.color-btn').forEach(b => b.classList.toggle('active', b.dataset.color === color));
+  fontStrip.querySelectorAll('.pill').forEach(p => p.classList.toggle('active', p.dataset.font === font));
+  animStrip.querySelectorAll('.pill').forEach(p => p.classList.toggle('active', p.dataset.anim === anim));
+  wallStrip.querySelectorAll('.pill').forEach(p => p.classList.toggle('active', p.dataset.wall === w));
+
+  wall.className = 'wall wall-' + w;
+  applyNeon();
+
+  if (!isOn) {
+    isOn = true;
+    powerSwitch.classList.add('on');
+    powerLabel.textContent = 'ON';
+    signContainer.classList.remove('sign-off');
+  }
+
+  updateHash();
+});
+
+// === Save as image ===
+document.getElementById('downloadBtn').addEventListener('click', async () => {
+  try {
+    showToast('Rendering...');
+    // Temporarily remove animation for clean capture
+    const origAnim = neonText.style.animation;
+    neonText.style.animation = 'none';
+
+    const canvas = await html2canvas(signContainer, {
+      backgroundColor: '#0a0a12',
+      scale: 2,
+      logging: false,
+      useCORS: true
+    });
+
+    neonText.style.animation = origAnim;
+
+    const link = document.createElement('a');
+    link.download = 'desert-neon-sign.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    showToast('Sign saved!');
+  } catch (err) {
+    showToast('Could not save — try a screenshot instead');
+  }
+});
+
+// === Share / copy link ===
+document.getElementById('shareBtn').addEventListener('click', () => {
+  updateHash();
+  navigator.clipboard.writeText(window.location.href).then(() => {
+    showToast('Link copied to clipboard!');
+  }).catch(() => {
+    showToast('Copy the URL from your address bar');
+  });
+});
+
+// === URL hash state ===
+function updateHash() {
+  const state = {
+    t: textInput.value,
+    c: currentColor,
+    f: currentFont,
+    a: currentAnim,
+    w: currentWall,
+    s: sizeSlider.value
+  };
+  window.location.hash = btoa(JSON.stringify(state));
+}
+
+function loadFromHash() {
+  if (!window.location.hash || window.location.hash.length < 2) return;
+  try {
+    const state = JSON.parse(atob(window.location.hash.slice(1)));
+    if (state.t) { textInput.value = state.t; neonText.textContent = state.t; }
+    if (state.c) {
+      currentColor = state.c;
+      colorStrip.querySelectorAll('.color-btn').forEach(b => b.classList.toggle('active', b.dataset.color === state.c));
+    }
+    if (state.f) {
+      currentFont = state.f;
+      fontStrip.querySelectorAll('.pill').forEach(p => p.classList.toggle('active', p.dataset.font === state.f));
+    }
+    if (state.a) {
+      currentAnim = state.a;
+      animStrip.querySelectorAll('.pill').forEach(p => p.classList.toggle('active', p.dataset.anim === state.a));
+    }
+    if (state.w) {
+      currentWall = state.w;
+      wallStrip.querySelectorAll('.pill').forEach(p => p.classList.toggle('active', p.dataset.wall === state.w));
+      wall.className = 'wall wall-' + state.w;
+    }
+    if (state.s) {
+      sizeSlider.value = state.s;
+      neonText.style.fontSize = `clamp(1rem, ${state.s}vw, ${state.s * 0.9}rem)`;
+    }
+    applyNeon();
+  } catch(e) {}
+}
+
+// === Toast ===
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+// Init
+loadFromHash();
+</script>
+</body>
+</html>
